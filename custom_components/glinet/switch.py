@@ -51,6 +51,9 @@ async def async_setup_entry(
         for iface in device_config.get("ifaces", []):
             entities.append(GLiNetWiFiSwitch(coordinator, iface, device_config, entry))
     
+    #Tethering switches
+    entities.append(GLiNetTetheringSwitch(coordinator, entry))
+
     async_add_entities(entities)
     
     # Register firewall services
@@ -348,3 +351,68 @@ class GLiNetWiFiSwitch(CoordinatorEntity, SwitchEntity):
         success = await self.coordinator.async_set_wifi_enabled(self.iface_name, False)
         if not success:
             _LOGGER.error("Failed to disable WiFi: %s", self.ssid)
+
+class GLiNetTetheringSwitch(CoordinatorEntity, SwitchEntity):
+    """Representation of a GL.iNet tethering switch."""
+
+    def __init__(
+        self,
+        coordinator: GLiNetDataUpdateCoordinator,
+        entry: ConfigEntry,
+    ) -> None:
+        """Initialize the switch."""
+        super().__init__(coordinator)
+        self._attr_name = "Tethering"
+        self._attr_unique_id = f"{entry.entry_id}_tethering"
+        self._attr_icon = "mdi:cellphone"
+        self._attr_state = "on" if self.coordinator.data.get("tethering_status", {}).get("status", 0) == 1 else "off"
+        self._attr_device_info = {
+            "identifiers": {(DOMAIN, entry.entry_id)},
+            "name": entry.title,
+            "manufacturer": MANUFACTURER,
+            "model": coordinator.data.get("system_info", {}).get("model", "Unknown"),
+            "sw_version": coordinator.data.get("system_info", {}).get("firmware_version", "Unknown"),
+        }
+
+    @property
+    def is_on(self) -> bool:
+        """Return true if the Tethering is running."""
+        tethering_status = self.coordinator.data.get("tethering_status", {})
+        return tethering_status.get("status", 0) == 1
+
+    @property
+    def available(self) -> bool:
+        """Return if entity is available."""
+        return self.coordinator.last_update_success
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """Return the state attributes."""
+        tethering_status = self.coordinator.data.get("tethering_status", {})
+        tethering_ipv4 = tethering_status.get("ipv4")
+        attrs = {}
+        if tethering_ipv4 is not None:
+            attrs = {
+                "ip": tethering_ipv4.get("ip"),
+                "gateway": tethering_ipv4.get("gateway"),
+            }
+                
+        return attrs
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """Turn on Tethering."""
+        _LOGGER.debug("Starting Tethering")
+        success = await self.coordinator.async_start_tethering()
+        if not success:
+            _LOGGER.error("Failed to start Tethering")
+        self.async_write_ha_state()
+        await self.coordinator.async_request_refresh()
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """Turn off Tethering."""
+        _LOGGER.debug("Stopping Tethering")
+        success = await self.coordinator.async_stop_tethering()
+        if not success:
+            _LOGGER.error("Failed to stop Tethering")
+        self.async_write_ha_state()
+        await self.coordinator.async_request_refresh()

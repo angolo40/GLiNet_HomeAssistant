@@ -493,3 +493,17 @@ class GLiNetAPI:
     def get_wifi_status(self) -> Optional[Dict]:
         """Get WiFi device status."""
         return self._make_rpc_call("wifi", "get_status")
+
+    def get_tethering_status(self) -> Optional[Dict]:
+        """Get Tethering  status."""
+        return self._make_rpc_call("tethering", "get_status")
+
+    def set_tethering_connect(self) -> Optional[Dict]:
+        """Set Tethering  status."""
+        params = {}
+        params["device"]="usb0"
+        return self._make_rpc_call("tethering", "set_connect",params)
+    
+    def set_tethering_disconnect(self) -> Optional[Dict]:
+        """Set Tethering  status."""
+        return self._make_rpc_call("tethering", "disconnect",)
