@@ -63,6 +63,9 @@ class GLiNetDataUpdateCoordinator(DataUpdateCoordinator):
             wifi_config = await self.hass.async_add_executor_job(self.api.get_wifi_config)
             wifi_status_detail = await self.hass.async_add_executor_job(self.api.get_wifi_status)
             clients = await self.hass.async_add_executor_job(self.api.get_clients)
+
+            #Tethering
+            tethering_status = await self.hass.async_add_executor_job(self.api.get_tethering_status)
             
             return {
                 "vpn_status": vpn_status,
@@ -83,6 +86,7 @@ class GLiNetDataUpdateCoordinator(DataUpdateCoordinator):
                 "ovpn_server_status": ovpn_server_status,
                 "wifi_config": wifi_config,
                 "wifi_status_detail": wifi_status_detail,
+                "tethering_status": tethering_status,
                 "clients": clients,
             }
             
@@ -180,6 +184,22 @@ class GLiNetDataUpdateCoordinator(DataUpdateCoordinator):
             return True
         return False
 
+    # Tethering methods
+    async def async_start_tethering(self) -> bool:
+        """Start Tethering."""
+        result = await self.hass.async_add_executor_job(self.api.set_tethering_connect)
+        if result and not result.get("err_code"):
+            await self.async_request_refresh()
+            return True
+        return False
+
+    async def async_stop_tethering(self) -> bool:
+        """Stop Tethering."""
+        result = await self.hass.async_add_executor_job(self.api.set_tethering_disconnect)
+        if result and not result.get("err_code"):
+            await self.async_request_refresh()
+            return True
+        return False
 
 # Create an alias for backward compatibility
 GLiNetCoordinator = GLiNetDataUpdateCoordinator
