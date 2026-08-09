@@ -4,10 +4,10 @@
   "codeowners": ["@angolo40"],
   "config_flow": true,
   "dependencies": [],
-  "documentation": "https://github.com/angolo40/GLiNet_managment",
+  "documentation": "https://github.com/angolo40/GLiNet_HomeAssistant",
   "homeassistant": "2023.1.0",
   "iot_class": "local_polling",
-  "issue_tracker": "https://github.com/angolo40/GLiNet_managment/issues",
+  "issue_tracker": "https://github.com/angolo40/GLiNet_HomeAssistant/issues",
   "requirements": ["requests"],
   "version": "1.2.0"
 }
